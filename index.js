@@ -1786,6 +1786,7 @@ function listRegisteredYnabTools() {
 const WRITE_TOOL_METADATA = {
   create_account: { destructiveHint: false, idempotentHint: false },
   update_month_category: { destructiveHint: false, idempotentHint: true },
+  update_month_categories: { destructiveHint: false, idempotentHint: true },
   update_category: { destructiveHint: false, idempotentHint: true },
   create_category: { destructiveHint: false, idempotentHint: false },
   create_category_group: { destructiveHint: false, idempotentHint: false },
@@ -2205,6 +2206,38 @@ registerTool(
         category: { budgeted: milliunits(budgeted) },
       });
       return ok(formatCategory(data.category));
+    })
+);
+
+registerTool(
+  "update_month_categories",
+  { description: "Set budgeted amounts for several categories in one month under one preview: a single month read builds the preview, then one write per category runs in the order given. Not atomic: list decreases before increases, and on a failure the result names what was applied; re-preview the rest.", inputSchema: {
+    budgetId: z.string().optional(),
+    month: z.string().describe("YYYY-MM-DD, first of month"),
+    categories: z.array(z.object({
+      categoryId: z.string().describe("Category ID"),
+      budgeted: z.number().describe("Amount to budget in dollars"),
+    })).min(1).max(100).describe("Absolute budgeted amounts to set, one entry per category"),
+  } },
+  ({ budgetId, month, categories }) =>
+    run(async () => {
+      const bid = resolveBudgetId(budgetId);
+      // A preview records one intent per write and throws at each, so keep going to capture all of them.
+      const previewing = !!writeContext.getStore()?.preview;
+      const updated = [];
+      for (const { categoryId, budgeted } of categories) {
+        try {
+          const { data } = await api.categories.updateMonthCategory(bid, month, categoryId, {
+            category: { budgeted: milliunits(budgeted) },
+          });
+          updated.push(formatCategory(data.category));
+        } catch (e) {
+          if (previewing) continue;
+          const applied = updated.map((c) => `${c.name} (${c.id})`).join(", ") || "none";
+          throw new Error(`Stopped at category ${categoryId}: ${e.message}. Applied before it (${updated.length} of ${categories.length}): ${applied}. Nothing after it was attempted; re-preview the remaining categories.`);
+        }
+      }
+      return ok({ month, updated_count: updated.length, categories: updated });
     })
 );
 

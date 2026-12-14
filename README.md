@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <code>67 tools + 4 discovery helpers</code> &bull;
+  <code>68 tools + 4 discovery helpers</code> &bull;
   <code>6 guided prompts</code> &bull;
   <code>undo journal</code> &bull;
   <code>45 read-only operations by default</code> &bull;
@@ -322,7 +322,7 @@ YNAB_API_TOKEN=your-token-here npm run smoke:review-unapproved -- --published
 
 ## Features
 
-The source defines 67 tools for the YNAB v1 REST API and four discovery helpers, for 71 registered MCP operations. Read-only mode exposes 42 YNAB operations and three helpers. Enabling writes adds 25 YNAB operations and the write-execution helper. The server also defines MCP prompts and resources:
+The source defines 68 tools for the YNAB v1 REST API and four discovery helpers, for 72 registered MCP operations. Read-only mode exposes 42 YNAB operations and three helpers. Enabling writes adds 26 YNAB operations and the write-execution helper. The server also defines MCP prompts and resources:
 
 | Resource | Tools | Capabilities |
 |----------|-------|-------------|
@@ -404,6 +404,7 @@ Read tools are available by default. Tools that create, update, import, or delet
 | `get_category` | Get full category details including goal progress and cadence |
 | `get_month_category` | Get category budget for a specific month |
 | `update_month_category` | Write tool: set the budgeted amount for a category in a month |
+| `update_month_categories` | Write tool: set budgeted amounts for up to 100 categories in one month under one preview (one month read, one write per category; not atomic) |
 | `update_category` | Write tool: update name, note, goal target, goal target date, or move to a different group. `goalFrequency` (`monthly` / `weekly` / `yearly`, YNAB API 1.86) sets a recurring target; it requires `goalTarget` and cannot be combined with `goalTargetDate`. |
 | `create_category` | Write tool: create a new category in an existing group, with an optional goal including a recurring `goalFrequency` target |
 | `create_category_group` | Write tool: create a new category group |
