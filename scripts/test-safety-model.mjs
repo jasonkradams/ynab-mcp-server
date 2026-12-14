@@ -12,6 +12,7 @@ const projectRoot = path.resolve(path.dirname(__filename), "..");
 const writeTools = [
   "create_account",
   "update_month_category",
+  "update_month_categories",
   "update_category",
   "create_category",
   "create_category_group",
