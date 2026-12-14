@@ -635,8 +635,7 @@ Manual YNAB transfer fixes can replace one side of the pair with a new transacti
 | `YNAB_OP_PATH` | No | (none) | 1Password secret reference for your API token. Used only if no direct token is configured. Can be provided through process env or agent settings. |
 | `YNAB_OP_CACHE` | No | on | Set to `0`, `false` or `off` to stop caching the `YNAB_OP_PATH` token on disk for 10 minutes. Read from process env only. See [1Password Integration](#1password-integration). |
 | `YNAB_DISABLE_AGENT_CONFIG_FALLBACK` | No | `0` | Set to `1` to stop the server from reading `~/.codex/config.toml` and `~/.claude/settings.json`. Intended for tests and tightly controlled runtimes. |
-| `YNAB_RATE_LIMIT_PER_HOUR` | No | `190` | Client-side rate limiter. Set to `0` to disable for controlled tests. |
-| `YNAB_RATE_LIMIT_BURST` | No | `10` | Maximum burst size before rate limiting pauses requests. |
+| `YNAB_RATE_LIMIT_PER_HOUR` | No | `190` | Client-side rate limiter over a rolling hour, matching YNAB's own window: requests run at full speed until this many were sent in the last hour, then wait for the oldest to age out. Set to `0` to disable for controlled tests. |
 | `YNAB_HTTP_TIMEOUT_MS` | No | `30000` | Per-request timeout in milliseconds. Set to `0` to disable the timeout. |
 | `YNAB_HTTP_RETRIES` | No | `2` | Automatic retries for retryable failures. HTTP 429 (rate limited) retries any request because YNAB rejected it before processing; 502/503/504 and network errors retry reads (`GET`/`HEAD`) only. Honors `Retry-After`. Set to `0` to disable. |
 | `YNAB_MAX_RESPONSE_BYTES` | No | `8388608` | Maximum direct-fetch response size for newer endpoints. |
@@ -650,7 +649,7 @@ Numeric environment variables are parsed at startup. A value that is not a numbe
 or that falls below the minimum for its setting, is ignored: the server keeps the
 documented default and writes a warning to stderr naming the variable, the offending
 value, and the fallback it used. This covers `YNAB_RATE_LIMIT_PER_HOUR`,
-`YNAB_RATE_LIMIT_BURST`, `YNAB_HTTP_TIMEOUT_MS`, `YNAB_HTTP_RETRIES`, and
+`YNAB_HTTP_TIMEOUT_MS`, `YNAB_HTTP_RETRIES`, and
 `YNAB_MAX_RESPONSE_BYTES`.
 
 Zero is a valid, documented setting for `YNAB_RATE_LIMIT_PER_HOUR`,

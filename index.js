@@ -1351,25 +1351,20 @@ function createYnabRateLimiter() {
     return async () => {};
   }
 
-  const burst = Math.max(1, Math.floor(envNumber("YNAB_RATE_LIMIT_BURST", 10, { min: 1 })));
-  const refillMs = 3600000 / requestsPerHour;
-  let tokens = burst;
-  let updatedAt = Date.now();
-
+  // YNAB enforces a rolling one-hour window, so spend the allowance at full
+  // speed and wait only once it is used up. (A small refilling bucket paced
+  // every request after a short burst at ~19 s apart.)
+  const limit = Math.floor(requestsPerHour);
+  const sent = [];
   return async function waitForYnabRateLimit() {
     while (true) {
-      const now = Date.now();
-      const elapsed = now - updatedAt;
-      tokens = Math.min(burst, tokens + elapsed / refillMs);
-      updatedAt = now;
-
-      if (tokens >= 1) {
-        tokens -= 1;
+      const cutoff = Date.now() - 3600000;
+      while (sent.length > 0 && sent[0] <= cutoff) sent.shift();
+      if (sent.length < limit) {
+        sent.push(Date.now());
         return;
       }
-
-      const waitMs = Math.ceil((1 - tokens) * refillMs);
-      await new Promise((resolve) => setTimeout(resolve, waitMs));
+      await new Promise((resolve) => setTimeout(resolve, sent[0] - cutoff + 1));
     }
   };
 }
