@@ -999,8 +999,7 @@ async function fetchScopedTransactions(budgetId, wantedIds, scopes, byId) {
     try {
       const data = await fetchTransactions({ budgetId, accountId, sinceDate, untilDate });
       for (const t of data.transactions) {
-        const id = normalizeTransactionId(t.id);
-        if (wantedIds.has(id) && !byId.has(id)) byId.set(id, formatTransaction(t));
+        if (wantedIds.has(t.id) && !byId.has(t.id)) byId.set(t.id, formatTransaction(t));
       }
     } catch {
       // Fall through.
