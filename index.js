@@ -1089,7 +1089,8 @@ function ok(data) {
   const content = [{ type: "text", text }];
   const remaining = ynabRequestsRemaining();
   if (remaining !== null && remaining <= 50) {
-    content.push({
+    // First, so a client that truncates long results still shows it.
+    content.unshift({
       type: "text",
       text: `Rate limit warning: about ${remaining} YNAB API requests remaining this hour (limit resets on a rolling window). Prefer delta requests, summary/compact modes, and batch tools until it recovers.`,
     });
@@ -1351,9 +1352,11 @@ function createYnabRateLimiter() {
   }
 
   // YNAB enforces a rolling one-hour window, so spend the allowance at full
-  // speed and wait only once it is used up. (A small refilling bucket paced
-  // every request after a short burst at ~19 s apart.)
+  // speed. Once it is used up, wait only briefly: a longer wait hangs the
+  // calling tool (and expires any write preview), so fail and say when a
+  // slot frees instead.
   const limit = Math.floor(requestsPerHour);
+  const maxWaitMs = envNumber("YNAB_RATE_LIMIT_MAX_WAIT_MS", 15000);
   const sent = [];
   return async function waitForYnabRateLimit() {
     while (true) {
@@ -1363,7 +1366,12 @@ function createYnabRateLimiter() {
         sent.push(Date.now());
         return;
       }
-      await new Promise((resolve) => setTimeout(resolve, sent[0] - cutoff + 1));
+      const waitMs = sent[0] - cutoff + 1;
+      if (waitMs > maxWaitMs) {
+        const at = new Date(Date.now() + waitMs).toISOString();
+        throw new Error(`YNAB rate limit: ${limit} requests were sent in the last hour. The next request slot opens in about ${Math.max(1, Math.round(waitMs / 60000))} min (${at}). Nothing was sent; retry after that.`);
+      }
+      await new Promise((resolve) => setTimeout(resolve, waitMs));
     }
   };
 }
@@ -1787,6 +1795,7 @@ const WRITE_TOOL_METADATA = {
   update_month_category: { destructiveHint: false, idempotentHint: true },
   update_month_categories: { destructiveHint: false, idempotentHint: true },
   update_category: { destructiveHint: false, idempotentHint: true },
+  update_categories: { destructiveHint: false, idempotentHint: true },
   create_category: { destructiveHint: false, idempotentHint: false },
   create_category_group: { destructiveHint: false, idempotentHint: false },
   update_category_group: { destructiveHint: false, idempotentHint: true },
@@ -2273,6 +2282,41 @@ registerTool(
         body: { category: cat },
       });
       return ok(formatCategory(data.category));
+    })
+);
+
+registerTool(
+  "update_categories",
+  { description: "Rename, re-note or move several categories to other groups under one preview: a single category read builds the preview, then one write per category runs in the order given. Not atomic: on a failure the result names what was applied; re-preview the rest. For goals use update_category.", inputSchema: {
+    budgetId: z.string().optional(),
+    categories: z.array(z.object({
+      categoryId: z.string().describe("Category ID"),
+      name: z.string().optional().describe("New category name"),
+      note: z.string().nullable().optional().describe("Category note (null to clear)"),
+      categoryGroupId: z.string().optional().describe("Move to a different category group"),
+    })).min(1).max(100).describe("One entry per category; each needs at least one of name, note, categoryGroupId"),
+  } },
+  ({ budgetId, categories }) =>
+    run(async () => {
+      const bid = resolveBudgetId(budgetId);
+      // A preview records one intent per write and throws at each, so keep going to capture all of them.
+      const previewing = !!writeContext.getStore()?.preview;
+      const updated = [];
+      for (const { categoryId, name, note, categoryGroupId } of categories) {
+        const cat = {};
+        if (name !== undefined) cat.name = name;
+        if (note !== undefined) cat.note = note;
+        if (categoryGroupId !== undefined) cat.category_group_id = categoryGroupId;
+        try {
+          const data = await ynabFetch(`/plans/${bid}/categories/${categoryId}`, { method: "PATCH", body: { category: cat } });
+          updated.push(formatCategory(data.category));
+        } catch (e) {
+          if (previewing) continue;
+          const applied = updated.map((c) => `${c.name} (${c.id})`).join(", ") || "none";
+          throw new Error(`Stopped at category ${categoryId}: ${e.message}. Applied before it (${updated.length} of ${categories.length}): ${applied}. Nothing after it was attempted; re-preview the remaining categories.`);
+        }
+      }
+      return ok({ updated_count: updated.length, categories: updated });
     })
 );
 
@@ -4583,6 +4627,7 @@ return {
     readUndoJournal,
     undoJournalPath,
     ynabRequestsRemaining,
+    createYnabRateLimiter,
     currentBudgetMonth,
   },
 };
@@ -4653,6 +4698,7 @@ const {
   csvSafeText,
   buildTransactionsCsv,
   ynabRequestsRemaining,
+  createYnabRateLimiter,
   currentBudgetMonth,
 } = defaultInstance?.internals ?? {};
 
@@ -4703,6 +4749,7 @@ export {
   readUndoJournal,
   undoJournalPath,
   ynabRequestsRemaining,
+  createYnabRateLimiter,
   currentBudgetMonth,
   createFsJournal,
 };

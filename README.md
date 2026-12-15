@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <code>68 tools + 4 discovery helpers</code> &bull;
+  <code>69 tools + 4 discovery helpers</code> &bull;
   <code>6 guided prompts</code> &bull;
   <code>undo journal</code> &bull;
   <code>45 read-only operations by default</code> &bull;
@@ -322,7 +322,7 @@ YNAB_API_TOKEN=your-token-here npm run smoke:review-unapproved -- --published
 
 ## Features
 
-The source defines 68 tools for the YNAB v1 REST API and four discovery helpers, for 72 registered MCP operations. Read-only mode exposes 42 YNAB operations and three helpers. Enabling writes adds 26 YNAB operations and the write-execution helper. The server also defines MCP prompts and resources:
+The source defines 69 tools for the YNAB v1 REST API and four discovery helpers, for 73 registered MCP operations. Read-only mode exposes 42 YNAB operations and three helpers. Enabling writes adds 27 YNAB operations and the write-execution helper. The server also defines MCP prompts and resources:
 
 | Resource | Tools | Capabilities |
 |----------|-------|-------------|
@@ -406,6 +406,7 @@ Read tools are available by default. Tools that create, update, import, or delet
 | `update_month_category` | Write tool: set the budgeted amount for a category in a month |
 | `update_month_categories` | Write tool: set budgeted amounts for up to 100 categories in one month under one preview (one month read, one write per category; not atomic) |
 | `update_category` | Write tool: update name, note, goal target, goal target date, or move to a different group. `goalFrequency` (`monthly` / `weekly` / `yearly`, YNAB API 1.86) sets a recurring target; it requires `goalTarget` and cannot be combined with `goalTargetDate`. |
+| `update_categories` | Write tool: rename, re-note or move up to 100 categories under one preview (one category read, one write per category; not atomic) |
 | `create_category` | Write tool: create a new category in an existing group, with an optional goal including a recurring `goalFrequency` target |
 | `create_category_group` | Write tool: create a new category group |
 | `update_category_group` | Write tool: rename a category group |
@@ -637,6 +638,7 @@ Manual YNAB transfer fixes can replace one side of the pair with a new transacti
 | `YNAB_OP_CACHE` | No | on | Set to `0`, `false` or `off` to stop caching the `YNAB_OP_PATH` token on disk for 10 minutes. Read from process env only. See [1Password Integration](#1password-integration). |
 | `YNAB_DISABLE_AGENT_CONFIG_FALLBACK` | No | `0` | Set to `1` to stop the server from reading `~/.codex/config.toml` and `~/.claude/settings.json`. Intended for tests and tightly controlled runtimes. |
 | `YNAB_RATE_LIMIT_PER_HOUR` | No | `190` | Client-side rate limiter over a rolling hour, matching YNAB's own window: requests run at full speed until this many were sent in the last hour, then wait for the oldest to age out. Set to `0` to disable for controlled tests. |
+| `YNAB_RATE_LIMIT_MAX_WAIT_MS` | No | `15000` | Longest the rate limiter waits for a free slot. A longer wait fails the request at once with the time the next slot opens, instead of hanging the tool call. |
 | `YNAB_HTTP_TIMEOUT_MS` | No | `30000` | Per-request timeout in milliseconds. Set to `0` to disable the timeout. |
 | `YNAB_HTTP_RETRIES` | No | `2` | Automatic retries for retryable failures. HTTP 429 (rate limited) retries any request because YNAB rejected it before processing; 502/503/504 and network errors retry reads (`GET`/`HEAD`) only. Honors `Retry-After`. Set to `0` to disable. |
 | `YNAB_MAX_RESPONSE_BYTES` | No | `8388608` | Maximum direct-fetch response size for newer endpoints. |
@@ -650,7 +652,7 @@ Numeric environment variables are parsed at startup. A value that is not a numbe
 or that falls below the minimum for its setting, is ignored: the server keeps the
 documented default and writes a warning to stderr naming the variable, the offending
 value, and the fallback it used. This covers `YNAB_RATE_LIMIT_PER_HOUR`,
-`YNAB_HTTP_TIMEOUT_MS`, `YNAB_HTTP_RETRIES`, and
+`YNAB_RATE_LIMIT_MAX_WAIT_MS`, `YNAB_HTTP_TIMEOUT_MS`, `YNAB_HTTP_RETRIES`, and
 `YNAB_MAX_RESPONSE_BYTES`.
 
 Zero is a valid, documented setting for `YNAB_RATE_LIMIT_PER_HOUR`,
