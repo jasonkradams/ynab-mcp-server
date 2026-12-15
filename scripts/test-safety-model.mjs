@@ -14,6 +14,7 @@ const writeTools = [
   "update_month_category",
   "update_month_categories",
   "update_category",
+  "update_categories",
   "create_category",
   "create_category_group",
   "update_category_group",
