@@ -2104,8 +2104,13 @@ function goalFrequencyMismatch({ goalFrequency, goalTarget, goalTargetDate }) {
   if (goalTarget === undefined || goalTarget === null) {
     return "goalFrequency requires goalTarget in the same call (a recurring target needs an amount).";
   }
-  if (goalTargetDate !== undefined && goalTargetDate !== null) {
-    return "goalFrequency cannot be combined with goalTargetDate; a recurring target has no end date.";
+  const hasDate = goalTargetDate !== undefined && goalTargetDate !== null;
+  // YNAB anchors a yearly target to its due date and rejects one without it.
+  if (goalFrequency === "yearly") {
+    return hasDate ? null : "goalFrequency yearly requires goalTargetDate (the next due date).";
+  }
+  if (hasDate) {
+    return "goalFrequency monthly or weekly cannot be combined with goalTargetDate.";
   }
   return null;
 }
@@ -2260,7 +2265,7 @@ registerTool(
     goalTarget: z.number().nullable().optional().describe("Goal target amount in dollars (only if category already has a goal)"),
     goalTargetDate: z.string().nullable().optional().describe("Goal target date in ISO format (e.g. 2026-12-01, null to clear)"),
     goalNeedsWholeAmount: z.boolean().nullable().optional().describe("For NEED goals, true uses 'Set aside another' behavior and false uses 'Refill up to' behavior"),
-    goalFrequency: z.enum(["monthly", "weekly", "yearly"]).optional().describe("NEED cadence: requires goalTarget, excludes goalTargetDate, replaces existing target. Not for Credit Card Payment categories."),
+    goalFrequency: z.enum(["monthly", "weekly", "yearly"]).optional().describe("NEED cadence: requires goalTarget. yearly requires goalTargetDate (next due date); monthly and weekly exclude it. Replaces existing target. Not for Credit Card Payment categories."),
   } },
   ({ budgetId, categoryId, name, note, categoryGroupId, goalTarget, goalTargetDate, goalNeedsWholeAmount, goalFrequency }) =>
     run(async () => {
@@ -2330,7 +2335,7 @@ registerTool(
     goalTarget: z.number().optional().describe("Goal target amount in dollars (creates a 'Needed for Spending' goal)"),
     goalTargetDate: z.string().optional().describe("Goal target date in ISO format (e.g. 2026-12-01)"),
     goalNeedsWholeAmount: z.boolean().optional().describe("For NEED goals, true uses 'Set aside another' behavior and false uses 'Refill up to' behavior"),
-    goalFrequency: z.enum(["monthly", "weekly", "yearly"]).optional().describe("NEED cadence: requires goalTarget; excludes goalTargetDate."),
+    goalFrequency: z.enum(["monthly", "weekly", "yearly"]).optional().describe("NEED cadence: requires goalTarget. yearly requires goalTargetDate (next due date); monthly and weekly exclude it."),
   } },
   ({ budgetId, categoryGroupId, name, note, goalTarget, goalTargetDate, goalNeedsWholeAmount, goalFrequency }) =>
     run(async () => {
