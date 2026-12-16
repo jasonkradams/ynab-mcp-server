@@ -405,7 +405,7 @@ Read tools are available by default. Tools that create, update, import, or delet
 | `get_month_category` | Get category budget for a specific month |
 | `update_month_category` | Write tool: set the budgeted amount for a category in a month |
 | `update_month_categories` | Write tool: set budgeted amounts for up to 100 categories in one month under one preview (one month read, one write per category; not atomic) |
-| `update_category` | Write tool: update name, note, goal target, goal target date, or move to a different group. `goalFrequency` (`monthly` / `weekly` / `yearly`, YNAB API 1.86) sets a recurring target; it requires `goalTarget` and cannot be combined with `goalTargetDate`. |
+| `update_category` | Write tool: update name, note, goal target, goal target date, or move to a different group. `goalFrequency` (`monthly` / `weekly` / `yearly`, YNAB API 1.86) sets a recurring target; it requires `goalTarget`; `yearly` also requires `goalTargetDate` (the next due date), which `monthly` and `weekly` cannot take. |
 | `update_categories` | Write tool: rename, re-note or move up to 100 categories under one preview (one category read, one write per category; not atomic) |
 | `create_category` | Write tool: create a new category in an existing group, with an optional goal including a recurring `goalFrequency` target |
 | `create_category_group` | Write tool: create a new category group |

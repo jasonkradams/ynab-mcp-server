@@ -1090,6 +1090,8 @@ test("goalFrequencyMismatch enforces YNAB 1.86 recurring-target rules", () => {
   assert.match(goalFrequencyMismatch({ goalFrequency: "monthly" }), /requires goalTarget/);
   assert.match(goalFrequencyMismatch({ goalFrequency: "monthly", goalTarget: null }), /requires goalTarget/);
   assert.match(goalFrequencyMismatch({ goalFrequency: "weekly", goalTarget: 20, goalTargetDate: "2026-12-01" }), /cannot be combined with goalTargetDate/);
+  assert.equal(goalFrequencyMismatch({ goalFrequency: "yearly", goalTarget: 78.47, goalTargetDate: "2027-08-01" }), null);
+  assert.match(goalFrequencyMismatch({ goalFrequency: "yearly", goalTarget: 78.47 }), /yearly requires goalTargetDate/);
 });
 
 test("capRows keeps the bare shape under the cap and pages above it", () => {
@@ -1206,7 +1208,7 @@ test("create_category and update_category send goal_frequency and reject bad com
   const bad = await invokeApprovedWrite(instance, "update_category", { categoryId: "c1", goalFrequency: "monthly" });
   assert.equal(bad.isError, true);
   assert.match(bad.content[0].text, /requires goalTarget/);
-  const bad2 = await invokeApprovedWrite(instance, "create_category", { categoryGroupId: "g1", name: "X", goalTarget: 5, goalTargetDate: "2026-12-01", goalFrequency: "yearly" });
+  const bad2 = await invokeApprovedWrite(instance, "create_category", { categoryGroupId: "g1", name: "X", goalTarget: 5, goalTargetDate: "2026-12-01", goalFrequency: "monthly" });
   assert.equal(bad2.isError, true);
   assert.match(bad2.content[0].text, /cannot be combined with goalTargetDate/);
   assert.equal(calls.filter((call) => call.method && call.method !== "GET").length, writesBefore, "no financial write reaches YNAB for a rejected combination");
